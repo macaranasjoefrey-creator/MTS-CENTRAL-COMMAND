@@ -1,0 +1,6 @@
+{
+  "name": "MTS Agent — Central Command",
+  "description": "Centralized Windows automation, secure device enrollment, policy-gated remediation, and intelligent diagnostics console for the MTS Agent ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

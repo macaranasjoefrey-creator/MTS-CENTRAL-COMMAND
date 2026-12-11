@@ -1,0 +1,17 @@
+{
+  "id": "mod.diagnostics.spooler",
+  "version": "1.0.0",
+  "name": "Print Spooler & Queue Health Inspection",
+  "riskLevel": 1,
+  "requiredPrivilege": "LocalService",
+  "preconditions": [
+    "Windows Print Spooler service installed"
+  ],
+  "executionProcedure": {
+    "type": "PowerShellReadOnly",
+    "script": "Get-Service -Name Spooler | Select-Object Status, StartType; Get-Printer | Select-Object Name, PrinterStatus, JobCount"
+  },
+  "validationProcedure": "Confirm JSON output contains Spooler.Status and numeric JobCount.",
+  "recoveryProcedure": "Read-only inspection; no system state modification.",
+  "approvalRequired": false
+}

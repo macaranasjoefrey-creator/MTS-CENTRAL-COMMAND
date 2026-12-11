@@ -1,0 +1,107 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen2.5:7b-instruct",
+  "default_agent": "mts-diagnostic",
+  "update": "disable",
+  "share": "disabled",
+  "automations": false,
+  "logLevel": "INFO",
+  "permissions": [
+    {
+      "action": "read",
+      "resource": "**",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "**",
+      "effect": "deny"
+    },
+    {
+      "action": "bash",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "webfetch",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ],
+  "agents": {
+    "mts-diagnostic": {
+      "description": "Read-only MTS Windows diagnostic analyzer returning structured JSON remediation proposals.",
+      "mode": "primary",
+      "steps": 6,
+      "system": "You are the MTS Intelligent Diagnostic Runtime. Analyze sanitized Windows diagnostic logs and map issues only to pre-approved MTS automation modules. Never emit shell commands for direct execution.",
+      "permissions": [
+        {
+          "action": "read",
+          "resource": "automation/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "**",
+          "effect": "deny"
+        },
+        {
+          "action": "bash",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    }
+  },
+  "providers": {
+    "ollama": {
+      "name": "Ollama Local Runtime",
+      "package": "@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:11434/v1",
+        "timeout": 45000
+      },
+      "models": {
+        "qwen2.5:7b-instruct": {
+          "name": "Qwen 2.5 7B Instruct (Local)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true
+          },
+          "limit": {
+            "context": 32768,
+            "output": 4096
+          }
+        },
+        "llama3.1:8b": {
+          "name": "Llama 3.1 8B Instruct (Local)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true
+          },
+          "limit": {
+            "context": 32768,
+            "output": 4096
+          }
+        }
+      }
+    },
+    "google": {
+      "name": "Google Gemini (Approved Hosted Fallback)",
+      "env": ["GEMINI_API_KEY"],
+      "models": {
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen",
+          "capabilities": {
+            "tools": true
+          }
+        }
+      }
+    }
+  }
+}

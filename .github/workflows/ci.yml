@@ -1,0 +1,53 @@
+name: MTS Agent CI Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  central-command-web:
+    name: Central Command (Next.js + Policy + OpenCode Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: node scripts/opencode/validate-config.mjs
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  dotnet-platform-build:
+    name: Windows Agent & ASP.NET Core (.NET 10)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore & Build .NET 10 Projects
+        run: |
+          dotnet build src/MTS.CentralCommand.Core/MTS.CentralCommand.Core.csproj -c Release
+          dotnet build src/MTS.Integrations.Zendesk/MTS.Integrations.Zendesk.csproj -c Release
+          dotnet build src/MTS.CentralCommand.API/MTS.CentralCommand.API.csproj -c Release
+          dotnet build src/MTS.Agent.Core/MTS.Agent.Core.csproj -c Release
+          dotnet build src/MTS.Agent.Security/MTS.Agent.Security.csproj -c Release
+          dotnet build src/MTS.Agent.Automation/MTS.Agent.Automation.csproj -c Release
+          dotnet build src/MTS.Agent.Diagnostics/MTS.Agent.Diagnostics.csproj -c Release
+          dotnet build src/MTS.Agent.AI/MTS.Agent.AI.csproj -c Release
+          dotnet build src/MTS.Agent.Service/MTS.Agent.Service.csproj -c Release
+
+  production-gate:
+    name: Controlled Production Deployment Gate
+    needs: [ central-command-web, dotnet-platform-build ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production-approval-required
+    steps:
+      - run: echo "Deployment approved. Ready for controlled artifact release."
