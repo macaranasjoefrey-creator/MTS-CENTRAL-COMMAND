@@ -38,6 +38,11 @@ export default async function HomePage() {
       initialZendeskTickets={(state.zendeskTickets ?? []).filter(
         (z) => z.organizationId === defaultOrgId
       )}
+      initialPrinters={(state.printers ?? []).filter(
+        (p) => p.organizationId === defaultOrgId
+      )}
+      initialPackages={state.packages ?? []}
+      initialAiSettings={state.aiSettings}
     />
   );
 }

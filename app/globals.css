@@ -4,11 +4,32 @@
   --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-mts-navy: #123B68;
+  --color-mts-navy-dark: #0B315C;
+  --color-mts-teal: #168B8B;
+  --color-mts-teal-light: #E3F4F2;
+  --color-mts-bg: #F4F7FA;
+  --color-mts-sidebar: #F8FAFC;
+  --color-mts-card: #FFFFFF;
+  --color-mts-text: #17324F;
+  --color-mts-muted: #718096;
+  --color-mts-border: #E2E8F0;
+  --color-mts-success: #168653;
+  --color-mts-success-bg: #E6F5EC;
+  --color-mts-warning: #C18A16;
+  --color-mts-warning-bg: #FFF5D8;
+  --color-mts-error: #C63D46;
+  --color-mts-error-bg: #FCEBED;
+  --color-mts-info: #2875B9;
+  --color-mts-info-bg: #EAF3FC;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #F4F7FA;
+    color: #17324F;
   }
 
   .tabular-nums {

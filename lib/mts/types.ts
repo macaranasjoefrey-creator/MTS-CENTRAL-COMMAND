@@ -15,7 +15,7 @@ export type TaskStatus =
   | 'rejected'
   | 'cancelled';
 
-export type ConnectionStatus = 'online' | 'offline' | 'degraded';
+export type ConnectionStatus = 'online' | 'offline' | 'degraded' | 'maintenance';
 
 export interface Organization {
   id: string;
@@ -57,6 +57,7 @@ export interface EnrolledDevice {
   diskFreeGb: number;
   pendingUpdates: number;
   printersDetected: number;
+  currentActivity?: string;
 }
 
 export interface EnrollmentTokenRecord {
@@ -76,16 +77,27 @@ export interface AutomationModule {
   id: string;
   version: string;
   name: string;
-  category: 'inventory' | 'diagnostics' | 'printers' | 'software' | 'system';
+  category:
+    | 'inventory'
+    | 'diagnostics'
+    | 'printers'
+    | 'software'
+    | 'drivers'
+    | 'configuration'
+    | 'recovery'
+    | 'm365'
+    | 'system';
   description: string;
   riskLevel: RiskLevel;
   requiredPrivilege: 'LocalUser' | 'LocalService' | 'SYSTEM';
+  supportedPlatforms: string[];
   preconditions: string[];
   validationProcedure: string;
   recoveryProcedure: string;
   hasRecoveryProcedure: boolean;
   isApproved: boolean;
   timeoutSeconds: number;
+  lastExecutedAt?: string | null;
 }
 
 export interface AutomationTask {
@@ -106,6 +118,7 @@ export interface AutomationTask {
   policyReason: string;
   parameters: Record<string, string>;
   resultSummary: string | null;
+  durationSeconds?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -116,7 +129,7 @@ export interface AuditLogEntry {
   actor: string;
   actorRole: OperatorRole | 'endpoint_agent' | 'policy_engine';
   action: string;
-  targetType: 'device' | 'enrollment_token' | 'task' | 'diagnostic' | 'policy';
+  targetType: 'device' | 'enrollment_token' | 'task' | 'diagnostic' | 'policy' | 'package' | 'printer' | 'ai_config';
   targetId: string;
   outcome: 'allowed' | 'denied' | 'pending' | 'completed' | 'failed';
   detail: string;
@@ -155,14 +168,58 @@ export interface ZendeskTicketRecord {
   deviceId: string;
   taskId: string;
   subject: string;
-  status: 'open' | 'pending_human' | 'solved';
+  issueCategory?: string;
+  severity?: 'low' | 'medium' | 'high' | 'critical';
+  assignedTechnician?: string;
+  status: 'new' | 'open' | 'pending_human' | 'in_progress' | 'solved' | 'escalated';
   escalatedToHuman: boolean;
   diagnosticFindings: string;
   attemptedRemediation: string;
   verificationResult: string;
+  technicianNotes?: string;
   syncMode: 'live-zendesk-api' | 'local-dev-ledger';
   updatedAt: string;
   createdAt: string;
+}
+
+export interface PrinterProfile {
+  id: string;
+  organizationId: string;
+  facilityId: string;
+  name: string;
+  model: string;
+  driverName: string;
+  driverVersion: string;
+  portAddress: string;
+  packageAvailable: boolean;
+  supportedOs: string;
+  deploymentStatus: 'deployed' | 'ready' | 'attention_required';
+  deployedEndpoints: number;
+  lastDeployedAt: string | null;
+}
+
+export interface PackageArtifact {
+  id: string;
+  name: string;
+  category: 'software' | 'driver' | 'configuration';
+  version: string;
+  publisher: string;
+  sha256: string;
+  signatureStatus: 'signed_trusted' | 'unsigned' | 'expired';
+  integrityStatus: 'verified' | 'unverified';
+  approvalStatus: 'approved' | 'pending_review' | 'deprecated';
+  compatibility: string;
+  sizeMb: number;
+  updatedAt: string;
+}
+
+export interface AiRuntimeSettings {
+  diagnosticsEnabled: boolean;
+  preferredProvider: 'auto' | 'opencode' | 'ollama' | 'gemini';
+  selectedModel: string;
+  timeoutSeconds: number;
+  requireHumanApprovalLevel3: boolean;
+  lastSuccessfulInferenceAt: string | null;
 }
 
 export interface MtsStoreState {
@@ -175,4 +232,7 @@ export interface MtsStoreState {
   tasks: AutomationTask[];
   auditLogs: AuditLogEntry[];
   zendeskTickets: ZendeskTicketRecord[];
+  printers: PrinterProfile[];
+  packages: PackageArtifact[];
+  aiSettings: AiRuntimeSettings;
 }

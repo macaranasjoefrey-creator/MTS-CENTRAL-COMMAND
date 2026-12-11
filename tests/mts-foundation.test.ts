@@ -200,3 +200,17 @@ test('Non-admin technician cannot approve pending_approval tasks', () => {
     assert.equal(adminAttempt.task.status, 'queued');
   }
 });
+
+test('Central Command store includes seeded printers, signed/unsigned packages, and AI settings', () => {
+  const state = readStore();
+  assert.ok(state.printers.length >= 3);
+  assert.ok(state.packages.some((p) => p.signatureStatus === 'signed_trusted'));
+  assert.ok(
+    state.packages.some(
+      (p) => p.signatureStatus === 'unsigned' && p.approvalStatus !== 'approved'
+    )
+  );
+  assert.equal(state.aiSettings.requireHumanApprovalLevel3, true);
+  assert.ok(state.modules.some((m) => m.category === 'm365'));
+});
+

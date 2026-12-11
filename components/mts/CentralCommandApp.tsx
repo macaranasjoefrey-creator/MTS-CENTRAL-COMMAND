@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import type { AiReasoningLogEntry } from '@/lib/mts/ai/logger';
 import type { ProviderHealthStatus } from '@/lib/mts/ai/providers';
 import type {
+  AiRuntimeSettings,
   AuditLogEntry,
   AutomationModule,
   AutomationTask,
@@ -13,16 +14,28 @@ import type {
   Facility,
   OperatorRole,
   Organization,
+  PackageArtifact,
+  PrinterProfile,
   TargetScope,
   ZendeskTicketRecord,
 } from '@/lib/mts/types';
-import { AuditPanel } from './AuditPanel';
-import { AutomationPanel } from './AutomationPanel';
-import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { EnrollmentPanel, type MaskedTokenRecord } from './EnrollmentPanel';
-import { FleetPanel } from './FleetPanel';
-
-type ActiveSection = 'endpoints' | 'automation' | 'diagnostics' | 'enrollment' | 'audit';
+import { DeviceDetailPanel } from './ui/DomainCards';
+import { MainLayout } from './ui/MainLayout';
+import type { NavSectionId } from './ui/navTypes';
+import {
+  AiConfigView,
+  AuditLogsView,
+  GovernanceView,
+  NotificationsCenterView,
+} from './views/AdminViews';
+import { AutomationAndTasksView } from './views/AutomationAndTasksView';
+import { DashboardView } from './views/DashboardView';
+import { DevicesView } from './views/DevicesView';
+import { DiagnosticsView } from './views/DiagnosticsView';
+import { IncidentsView } from './views/IncidentsView';
+import { PrintersView } from './views/PrintersView';
+import { RepositoryView } from './views/RepositoryView';
 
 interface CentralCommandAppProps {
   initialOrganizations: Organization[];
@@ -36,6 +49,9 @@ interface CentralCommandAppProps {
   initialProviders: ProviderHealthStatus[];
   initialReasoningLogs: AiReasoningLogEntry[];
   initialZendeskTickets: ZendeskTicketRecord[];
+  initialPrinters: PrinterProfile[];
+  initialPackages: PackageArtifact[];
+  initialAiSettings: AiRuntimeSettings;
 }
 
 export function CentralCommandApp({
@@ -50,12 +66,17 @@ export function CentralCommandApp({
   initialProviders,
   initialReasoningLogs,
   initialZendeskTickets,
+  initialPrinters,
+  initialPackages,
+  initialAiSettings,
 }: CentralCommandAppProps) {
-  const [activeSection, setActiveSection] = useState<ActiveSection>('endpoints');
+  const [activeSection, setActiveSection] = useState<NavSectionId>('dashboard');
   const [organizationId, setOrganizationId] = useState<string>(
     initialOrganizations[0]?.id ?? 'org-northstar'
   );
   const [actorRole, setActorRole] = useState<OperatorRole>('admin');
+  const [globalSearch, setGlobalSearch] = useState('');
+
   const [organizations] = useState<Organization[]>(initialOrganizations);
   const [facilities, setFacilities] = useState<Facility[]>(initialFacilities);
   const [groups, setGroups] = useState<DeviceGroup[]>(initialGroups);
@@ -66,7 +87,13 @@ export function CentralCommandApp({
   const [tokens, setTokens] = useState<MaskedTokenRecord[]>(initialTokens);
   const [zendeskTickets, setZendeskTickets] =
     useState<ZendeskTicketRecord[]>(initialZendeskTickets);
+  const [printers, setPrinters] = useState<PrinterProfile[]>(initialPrinters);
+  const [packages, setPackages] = useState<PackageArtifact[]>(initialPackages);
+  const [aiSettings, setAiSettings] = useState<AiRuntimeSettings>(initialAiSettings);
+
+  const [inspectedDevice, setInspectedDevice] = useState<EnrolledDevice | null>(null);
   const [diagnoseDeviceId, setDiagnoseDeviceId] = useState<string | null>(null);
+  const [dispatchDeviceId, setDispatchDeviceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<{
     type: 'success' | 'error';
@@ -80,16 +107,23 @@ export function CentralCommandApp({
         ? 'l.chen@mts.local'
         : 'auditor.readonly@mts.local';
 
+  const showNotice = (type: 'success' | 'error', text: string) => {
+    setBannerNotice({ type, text });
+  };
+
   const refreshOrganizationData = useCallback(async (orgId: string) => {
     setIsLoading(true);
     try {
-      const [devicesRes, tasksRes, auditRes, tokensRes, zendeskRes] = await Promise.all([
-        fetch(`/api/v1/devices?organizationId=${encodeURIComponent(orgId)}`),
-        fetch(`/api/v1/tasks?organizationId=${encodeURIComponent(orgId)}`),
-        fetch(`/api/v1/audit?organizationId=${encodeURIComponent(orgId)}`),
-        fetch(`/api/v1/enrollment-tokens?organizationId=${encodeURIComponent(orgId)}`),
-        fetch(`/api/v1/zendesk?organizationId=${encodeURIComponent(orgId)}`),
-      ]);
+      const [devicesRes, tasksRes, auditRes, tokensRes, zendeskRes, printersRes, packagesRes] =
+        await Promise.all([
+          fetch(`/api/v1/devices?organizationId=${encodeURIComponent(orgId)}`),
+          fetch(`/api/v1/tasks?organizationId=${encodeURIComponent(orgId)}`),
+          fetch(`/api/v1/audit?organizationId=${encodeURIComponent(orgId)}`),
+          fetch(`/api/v1/enrollment-tokens?organizationId=${encodeURIComponent(orgId)}`),
+          fetch(`/api/v1/zendesk?organizationId=${encodeURIComponent(orgId)}`),
+          fetch(`/api/v1/printers?organizationId=${encodeURIComponent(orgId)}`),
+          fetch('/api/v1/packages'),
+        ]);
 
       if (devicesRes.ok) {
         const d = await devicesRes.json();
@@ -114,6 +148,14 @@ export function CentralCommandApp({
         const zd = await zendeskRes.json();
         setZendeskTickets(zd.tickets ?? []);
       }
+      if (printersRes.ok) {
+        const pr = await printersRes.json();
+        setPrinters(pr.printers ?? []);
+      }
+      if (packagesRes.ok) {
+        const pk = await packagesRes.json();
+        setPackages(pk.packages ?? []);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -121,11 +163,8 @@ export function CentralCommandApp({
 
   const handleOrganizationChange = (nextOrgId: string) => {
     setOrganizationId(nextOrgId);
+    setInspectedDevice(null);
     void refreshOrganizationData(nextOrgId);
-  };
-
-  const showNotice = (type: 'success' | 'error', text: string) => {
-    setBannerNotice({ type, text });
   };
 
   const handleSendHeartbeat = async (deviceId: string) => {
@@ -182,7 +221,7 @@ export function CentralCommandApp({
       moduleId: 'mod.inventory.collect',
       targetScope: 'device',
       targetId: deviceId,
-      parameters: { triggeredFrom: 'fleet-inspector' },
+      parameters: { triggeredFrom: 'device-detail-panel' },
     });
   };
 
@@ -208,6 +247,30 @@ export function CentralCommandApp({
       ? ` · Synced ${data.zendeskTicket.externalTicketId} (${data.zendeskTicket.status})`
       : '';
     showNotice('success', `Task ${data.task.id} updated to ${data.task.status}${zdNote}.`);
+    await refreshOrganizationData(organizationId);
+  };
+
+  const handleToggleModuleApproved = async (moduleId: string, isApproved: boolean) => {
+    const res = await fetch('/api/v1/modules', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        moduleId,
+        isApproved,
+        actor: actorIdentity,
+        actorRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to update module approval state.');
+      return;
+    }
+    showNotice(
+      'success',
+      `Module ${data.module.name} ${data.module.isApproved ? 'approved' : 'disabled'}.`
+    );
     await refreshOrganizationData(organizationId);
   };
 
@@ -254,280 +317,376 @@ export function CentralCommandApp({
     await refreshOrganizationData(organizationId);
   };
 
-  const onlineCount = useMemo(
-    () => devices.filter((d) => d.connectionStatus === 'online').length,
-    [devices]
-  );
-  const pendingApprovalCount = useMemo(
-    () => tasks.filter((t) => t.status === 'pending_approval').length,
+  const handleCreateGroup = async (payload: {
+    facilityId: string;
+    name: string;
+    description: string;
+    deviceIds: string[];
+  }) => {
+    const res = await fetch('/api/v1/groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        ...payload,
+        actor: actorIdentity,
+        actorRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to create device group.');
+      return false;
+    }
+    showNotice('success', `Created device group "${data.group.name}".`);
+    await refreshOrganizationData(organizationId);
+    return true;
+  };
+
+  const handleCreatePrinter = async (payload: {
+    facilityId: string;
+    name: string;
+    model: string;
+    driverName: string;
+    driverVersion: string;
+    portAddress: string;
+    supportedOs: string;
+  }) => {
+    const res = await fetch('/api/v1/printers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        ...payload,
+        actor: actorIdentity,
+        actorRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to register printer profile.');
+      return false;
+    }
+    showNotice('success', `Registered printer profile ${data.printer.name}.`);
+    await refreshOrganizationData(organizationId);
+    return true;
+  };
+
+  const handleRegisterPackage = async (payload: {
+    name: string;
+    category: 'software' | 'driver' | 'configuration';
+    version: string;
+    publisher: string;
+    sha256: string;
+    compatibility: string;
+    sizeMb: number;
+    signatureStatus: 'signed_trusted' | 'unsigned' | 'expired';
+  }) => {
+    const res = await fetch('/api/v1/packages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        ...payload,
+        actor: actorIdentity,
+        actorRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to register artifact.');
+      return false;
+    }
+    showNotice('success', `Registered ${data.package.name} v${data.package.version} for review.`);
+    await refreshOrganizationData(organizationId);
+    return true;
+  };
+
+  const handleUpdatePackageStatus = async (
+    packageId: string,
+    approvalStatus: 'approved' | 'pending_review' | 'deprecated'
+  ) => {
+    const res = await fetch('/api/v1/packages', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        packageId,
+        approvalStatus,
+        actor: actorIdentity,
+        actorRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to update package approval status.');
+      return;
+    }
+    showNotice('success', `Package ${data.package.name} marked ${data.package.approvalStatus}.`);
+    await refreshOrganizationData(organizationId);
+  };
+
+  const handleSaveAiSettings = async (
+    next: Omit<AiRuntimeSettings, 'lastSuccessfulInferenceAt'>
+  ) => {
+    const res = await fetch('/api/v1/ai-config', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        ...next,
+        actor: actorIdentity,
+        actorRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to save AI runtime configuration.');
+      return;
+    }
+    setAiSettings(data.aiSettings);
+    showNotice(
+      'success',
+      `Saved AI provider routing (${data.aiSettings.preferredProvider} / ${data.aiSettings.selectedModel}).`
+    );
+    await refreshOrganizationData(organizationId);
+  };
+
+  const pendingTasks = useMemo(
+    () => tasks.filter((t) => t.status === 'pending_approval'),
     [tasks]
   );
+  const attentionDevices = useMemo(
+    () =>
+      devices.filter(
+        (d) => d.connectionStatus === 'offline' || d.connectionStatus === 'degraded'
+      ),
+    [devices]
+  );
+  const escalatedTickets = useMemo(
+    () =>
+      zendeskTickets.filter(
+        (z) => z.status === 'escalated' || z.status === 'pending_human' || z.status === 'open'
+      ),
+    [zendeskTickets]
+  );
+  const offlineCount = useMemo(
+    () => devices.filter((d) => d.connectionStatus === 'offline').length,
+    [devices]
+  );
 
-  const navItems: { id: ActiveSection; label: string }[] = [
-    { id: 'endpoints', label: 'Endpoints' },
-    { id: 'automation', label: 'Automation' },
-    { id: 'diagnostics', label: 'Diagnostics' },
-    { id: 'enrollment', label: 'Enrollment' },
-    { id: 'audit', label: 'Audit Log' },
-  ];
+  const sidebarCounts = {
+    approvals: pendingTasks.length,
+    notifications:
+      pendingTasks.length + attentionDevices.length + escalatedTickets.length,
+    incidents: escalatedTickets.length,
+    offline: offlineCount,
+  };
+
+  const activeOrgName =
+    organizations.find((o) => o.id === organizationId)?.name ?? 'MTS Workspace';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      {/* Strict 3-zone Top Bar Contract */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-8 px-4 py-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setActiveSection('endpoints')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
-          >
-            MTS Central Command
-          </button>
-
-          <nav
-            aria-label="Primary sections"
-            className="hidden items-center gap-6 md:flex"
-          >
-            {navItems.map((item) => {
-              const active = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveSection(item.id)}
-                  className={`whitespace-nowrap shrink-0 border-b-2 py-1 text-sm font-medium transition-colors ${
-                    active
-                      ? 'border-blue-600 text-slate-900'
-                      : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveSection('enrollment')}
-              className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-slate-800"
-            >
-              Issue Token
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile bottom tab navigation (respects <= 15% mobile height) */}
-      <nav
-        aria-label="Mobile sections"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white px-2 py-1.5 md:hidden"
+    <MainLayout
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+      counts={sidebarCounts}
+      organizations={organizations}
+      organizationId={organizationId}
+      onOrganizationChange={handleOrganizationChange}
+      actorRole={actorRole}
+      onActorRoleChange={setActorRole}
+      actorIdentity={actorIdentity}
+      globalSearch={globalSearch}
+      onGlobalSearchChange={setGlobalSearch}
+      pendingTasks={pendingTasks}
+      attentionDevices={attentionDevices}
+      escalatedTickets={escalatedTickets}
+      bannerNotice={bannerNotice}
+      onDismissBanner={() => setBannerNotice(null)}
+    >
+      <motion.div
+        key={activeSection}
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
       >
-        {navItems.map((item) => {
-          const active = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveSection(item.id)}
-              className={`min-h-[44px] px-2 text-xs font-medium ${
-                active ? 'text-blue-600 underline underline-offset-4' : 'text-slate-600'
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
-
-      <main className="mx-auto max-w-[1320px] space-y-6 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
-        {/* Workspace Toolbar: Org Tenant Scope & RBAC Context */}
-        <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 text-balance sm:text-3xl">
-              Endpoint Automation & Security Control Plane
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-              Organization-isolated fleet management, Risk Level 1–4 policy enforcement, and AI-assisted diagnostic remediation.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="space-y-1">
-              <label htmlFor="org-switcher" className="block text-xs font-medium text-slate-500">
-                Organization Scope
-              </label>
-              <select
-                id="org-switcher"
-                value={organizationId}
-                onChange={(e) => handleOrganizationChange(e.target.value)}
-                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              >
-                {organizations.map((org) => (
-                  <option key={org.id} value={org.id}>
-                    {org.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <span className="block text-xs font-medium text-slate-500">
-                Operator RBAC Role
-              </span>
-              <div
-                role="group"
-                aria-label="Operator RBAC role"
-                className="flex h-10 items-center gap-1 rounded-lg bg-slate-100 p-1"
-              >
-                {(['admin', 'technician', 'viewer'] as const).map((role) => (
-                  <button
-                    key={role}
-                    type="button"
-                    onClick={() => setActorRole(role)}
-                    className={`h-8 whitespace-nowrap rounded-md px-2.5 text-xs font-medium capitalize transition-colors ${
-                      actorRole === role
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {role}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4-column KPI Strip */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-xs font-medium text-slate-500">Enrolled Endpoints</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-              {devices.length}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              Across {facilities.length} facilities
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-xs font-medium text-slate-500">Online Endpoints</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-emerald-700">
-              {onlineCount}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              {devices.length - onlineCount} degraded or offline
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-xs font-medium text-slate-500">Pending Approvals</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-amber-700">
-              {pendingApprovalCount}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              Level 3/4 or AI-gated tasks
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-xs font-medium text-slate-500">Audit Records</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-              {auditLogs.length}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              Sprint 1 local repository mode
-            </div>
-          </div>
-        </div>
-
-        {bannerNotice && (
-          <div
-            role="status"
-            className={`flex items-center justify-between gap-4 rounded-lg border px-4 py-3 text-sm ${
-              bannerNotice.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-red-200 bg-red-50 text-red-900'
-            }`}
-          >
-            <span>{bannerNotice.text}</span>
-            <button
-              type="button"
-              onClick={() => setBannerNotice(null)}
-              className="shrink-0 text-xs font-semibold underline"
-            >
-              Dismiss
-            </button>
-          </div>
+        {activeSection === 'dashboard' && (
+          <DashboardView
+            organizationName={activeOrgName}
+            devices={devices}
+            facilities={facilities}
+            tasks={tasks}
+            tickets={zendeskTickets}
+            actorRole={actorRole}
+            onNavigate={setActiveSection}
+            onInspectDevice={setInspectedDevice}
+            onTaskDecision={handleTaskDecision}
+          />
         )}
 
-        <motion.div
-          key={activeSection}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {activeSection === 'endpoints' && (
-            <FleetPanel
-              devices={devices}
-              facilities={facilities}
-              modules={modules}
-              actorRole={actorRole}
-              isLoading={isLoading}
-              onRefresh={() => refreshOrganizationData(organizationId)}
-              onSendHeartbeat={handleSendHeartbeat}
-              onQuickInventory={handleQuickInventory}
-              onOpenDiagnose={(id) => {
-                setDiagnoseDeviceId(id);
-                setActiveSection('diagnostics');
-              }}
-            />
-          )}
+        {activeSection === 'mts-agent' && (
+          <EnrollmentPanel
+            organizationId={organizationId}
+            facilities={facilities}
+            tokens={tokens}
+            actorRole={actorRole}
+            onIssueToken={handleIssueToken}
+            onEnrollEndpoint={handleEnrollEndpoint}
+          />
+        )}
 
-          {activeSection === 'automation' && (
-            <AutomationPanel
-              organizationId={organizationId}
-              devices={devices}
-              groups={groups}
-              facilities={facilities}
-              modules={modules}
-              tasks={tasks}
-              actorRole={actorRole}
-              onDispatchTask={handleDispatchTask}
-              onTaskDecision={handleTaskDecision}
-            />
-          )}
+        {(activeSection === 'devices' ||
+          activeSection === 'device-groups' ||
+          activeSection === 'organizations' ||
+          activeSection === 'facilities' ||
+          activeSection === 'device-inventory') && (
+          <DevicesView
+            mode={activeSection}
+            organizations={organizations}
+            organizationId={organizationId}
+            onSelectOrganization={handleOrganizationChange}
+            facilities={facilities}
+            groups={groups}
+            devices={devices}
+            actorRole={actorRole}
+            globalSearch={globalSearch}
+            isLoading={isLoading}
+            onRefresh={() => refreshOrganizationData(organizationId)}
+            onInspectDevice={setInspectedDevice}
+            onRunDiagnostics={(id) => {
+              setDiagnoseDeviceId(id);
+              setActiveSection('diagnostics');
+            }}
+            onOpenEnrollment={() => setActiveSection('mts-agent')}
+            onCreateGroup={handleCreateGroup}
+          />
+        )}
 
-          {activeSection === 'diagnostics' && (
-            <DiagnosticsPanel
-              organizationId={organizationId}
-              devices={devices}
-              initialDeviceId={diagnoseDeviceId}
-              initialProviders={initialProviders}
-              initialReasoningLogs={initialReasoningLogs}
-              actorRole={actorRole}
-              onQueueAiProposal={handleDispatchTask}
-            />
-          )}
+        {(activeSection === 'automation' ||
+          activeSection === 'automation-library' ||
+          activeSection === 'tasks' ||
+          activeSection === 'approvals' ||
+          activeSection === 'execution-history' ||
+          activeSection === 'policies') && (
+          <AutomationAndTasksView
+            mode={activeSection}
+            devices={devices}
+            groups={groups}
+            facilities={facilities}
+            modules={modules}
+            tasks={tasks}
+            actorRole={actorRole}
+            globalSearch={globalSearch}
+            preselectedDeviceId={dispatchDeviceId}
+            onDispatchTask={handleDispatchTask}
+            onTaskDecision={handleTaskDecision}
+            onToggleModuleApproved={handleToggleModuleApproved}
+          />
+        )}
 
-          {activeSection === 'enrollment' && (
-            <EnrollmentPanel
-              organizationId={organizationId}
-              facilities={facilities}
-              tokens={tokens}
-              actorRole={actorRole}
-              onIssueToken={handleIssueToken}
-              onEnrollEndpoint={handleEnrollEndpoint}
-            />
-          )}
+        {activeSection === 'diagnostics' && (
+          <DiagnosticsView
+            organizationId={organizationId}
+            devices={devices}
+            tasks={tasks}
+            initialDeviceId={diagnoseDeviceId}
+            initialProviders={initialProviders}
+            initialReasoningLogs={initialReasoningLogs}
+            actorRole={actorRole}
+            onQueueAiProposal={handleDispatchTask}
+          />
+        )}
 
-          {activeSection === 'audit' && (
-            <AuditPanel auditLogs={auditLogs} zendeskTickets={zendeskTickets} />
-          )}
-        </motion.div>
-      </main>
-    </div>
+        {activeSection === 'printers' && (
+          <PrintersView
+            organizationId={organizationId}
+            printers={printers}
+            facilities={facilities}
+            devices={devices}
+            tasks={tasks}
+            actorRole={actorRole}
+            onCreatePrinter={handleCreatePrinter}
+            onDispatchPrinterTask={handleDispatchTask}
+          />
+        )}
+
+        {(activeSection === 'software' || activeSection === 'drivers') && (
+          <RepositoryView
+            mode={activeSection}
+            packages={packages}
+            actorRole={actorRole}
+            globalSearch={globalSearch}
+            onRegisterPackage={handleRegisterPackage}
+            onUpdatePackageStatus={handleUpdatePackageStatus}
+          />
+        )}
+
+        {(activeSection === 'incidents' ||
+          activeSection === 'zendesk' ||
+          activeSection === 'connectwise') && (
+          <IncidentsView
+            mode={activeSection}
+            tickets={zendeskTickets}
+            devices={devices}
+            globalSearch={globalSearch}
+          />
+        )}
+
+        {activeSection === 'ai-config' && (
+          <AiConfigView
+            aiSettings={aiSettings}
+            providers={initialProviders}
+            actorRole={actorRole}
+            onSaveAiSettings={handleSaveAiSettings}
+          />
+        )}
+
+        {activeSection === 'audit-logs' && (
+          <AuditLogsView auditLogs={auditLogs} globalSearch={globalSearch} />
+        )}
+
+        {activeSection === 'notifications' && (
+          <NotificationsCenterView
+            pendingTasks={pendingTasks}
+            attentionDevices={attentionDevices}
+            escalatedTickets={escalatedTickets}
+            onNavigate={setActiveSection}
+          />
+        )}
+
+        {(activeSection === 'administrators' ||
+          activeSection === 'roles' ||
+          activeSection === 'system-settings') && (
+          <GovernanceView
+            mode={activeSection}
+            actorRole={actorRole}
+            onActorRoleChange={setActorRole}
+          />
+        )}
+      </motion.div>
+
+      <DeviceDetailPanel
+        device={inspectedDevice}
+        facility={facilities.find((f) => f.id === inspectedDevice?.facilityId)}
+        deviceTasks={
+          inspectedDevice
+            ? tasks.filter((t) => t.targetDeviceIds.includes(inspectedDevice.id))
+            : []
+        }
+        actorRole={actorRole}
+        onClose={() => setInspectedDevice(null)}
+        onHeartbeat={handleSendHeartbeat}
+        onQuickInventory={handleQuickInventory}
+        onRunDiagnostics={(id) => {
+          setDiagnoseDeviceId(id);
+          setActiveSection('diagnostics');
+        }}
+        onOpenAutomation={(id) => {
+          setDispatchDeviceId(id);
+          setActiveSection('automation');
+        }}
+      />
+    </MainLayout>
   );
 }

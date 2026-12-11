@@ -97,32 +97,35 @@ export function EnrollmentPanel({
 
   return (
     <section aria-labelledby="enrollment-heading" className="space-y-6">
-      <div>
-        <h2 id="enrollment-heading" className="font-display text-xl font-semibold text-slate-900">
-          Secure Device Enrollment
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Issue single-use, facility-scoped tokens stored as SHA-256 hashes and verify endpoint registration.
+      <div className="border-b border-[#E2E8F0] pb-5">
+        <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#168B8B]">
+          Workspace
+        </div>
+        <h1 id="enrollment-heading" className="mt-1 font-display text-2xl font-bold tracking-tight text-[#17324F] sm:text-[28px]">
+          MTS Agent & Secure Device Enrollment
+        </h1>
+        <p className="mt-1 text-sm text-[#718096]">
+          Issue single-use, facility-scoped tokens stored as SHA-256 hashes and verify Windows endpoint registration.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Token Generator */}
-        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-6">
-          <h3 className="text-base font-semibold text-slate-900">
+        <div className="space-y-5 rounded-[12px] border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
+          <h2 className="font-display text-base font-semibold text-[#17324F]">
             01. Issue Single-Use Enrollment Token
-          </h3>
+          </h2>
 
           <form onSubmit={handleIssue} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="enroll-facility" className="block text-xs font-medium text-slate-600">
+              <label htmlFor="enroll-facility" className="block text-xs font-semibold text-[#718096]">
                 Target Facility
               </label>
               <select
                 id="enroll-facility"
                 value={effectiveFacilityId}
                 onChange={(e) => setFacilityId(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm text-[#17324F] focus:border-[#123B68] focus:outline-none"
               >
                 {facilities.map((fac) => (
                   <option key={fac.id} value={fac.id}>
@@ -133,14 +136,14 @@ export function EnrollmentPanel({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="enroll-ttl" className="block text-xs font-medium text-slate-600">
+              <label htmlFor="enroll-ttl" className="block text-xs font-semibold text-[#718096]">
                 Token Expiration (Minutes)
               </label>
               <select
                 id="enroll-ttl"
                 value={ttlMinutes}
                 onChange={(e) => setTtlMinutes(Number(e.target.value))}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 font-mono text-sm tabular-nums text-[#17324F] focus:border-[#123B68] focus:outline-none"
               >
                 <option value={15}>15 minutes</option>
                 <option value={60}>60 minutes</option>
@@ -152,7 +155,7 @@ export function EnrollmentPanel({
             <button
               type="submit"
               disabled={issuing || !effectiveFacilityId || actorRole === 'viewer'}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#123B68] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0B315C] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{issuing ? 'Generating Token…' : 'Generate Enrollment Token'}</span>
