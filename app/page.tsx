@@ -11,6 +11,11 @@ export default async function HomePage() {
   const initialProviders = await probeAiProviders();
   const initialReasoningLogs = getRecentAiReasoningLogs(15);
 
+  const initialInvestigations = (state.investigations ?? []).filter(
+    (i) => i.organizationId === defaultOrgId
+  );
+  const invIds = new Set(initialInvestigations.map((i) => i.id));
+
   return (
     <CentralCommandApp
       initialOrganizations={state.organizations}
@@ -43,6 +48,22 @@ export default async function HomePage() {
       )}
       initialPackages={state.packages ?? []}
       initialAiSettings={state.aiSettings}
+      initialInvestigations={initialInvestigations}
+      initialDiagnosticSessions={(state.diagnosticSessions ?? []).filter((d) =>
+        invIds.has(d.supportRequestId)
+      )}
+      initialVerificationRecords={(state.verificationRecords ?? []).filter((v) =>
+        invIds.has(v.supportRequestId)
+      )}
+      initialEscalations={(state.escalations ?? []).filter((e) =>
+        invIds.has(e.supportRequestId)
+      )}
+      initialCustomerNotifications={(state.customerNotifications ?? []).filter((n) =>
+        invIds.has(n.supportRequestId)
+      )}
+      initialZendeskSyncQueue={(state.zendeskSyncQueue ?? []).filter((q) =>
+        invIds.has(q.supportRequestId)
+      )}
     />
   );
 }

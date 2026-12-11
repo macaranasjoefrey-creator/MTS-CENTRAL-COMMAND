@@ -9,14 +9,21 @@ import type {
   AuditLogEntry,
   AutomationModule,
   AutomationTask,
+  CustomerNotification,
   DeviceGroup,
+  DiagnosticSession,
   EnrolledDevice,
+  EscalationRecord,
   Facility,
   OperatorRole,
   Organization,
   PackageArtifact,
   PrinterProfile,
+  SupportInvestigation,
+  SupportIssueCategory,
   TargetScope,
+  VerificationRecord,
+  ZendeskSyncQueueItem,
   ZendeskTicketRecord,
 } from '@/lib/mts/types';
 import { EnrollmentPanel, type MaskedTokenRecord } from './EnrollmentPanel';
@@ -34,6 +41,7 @@ import { DashboardView } from './views/DashboardView';
 import { DevicesView } from './views/DevicesView';
 import { DiagnosticsView } from './views/DiagnosticsView';
 import { IncidentsView } from './views/IncidentsView';
+import { IntelligentSupportView } from './views/IntelligentSupportView';
 import { PrintersView } from './views/PrintersView';
 import { RepositoryView } from './views/RepositoryView';
 
@@ -52,6 +60,12 @@ interface CentralCommandAppProps {
   initialPrinters: PrinterProfile[];
   initialPackages: PackageArtifact[];
   initialAiSettings: AiRuntimeSettings;
+  initialInvestigations: SupportInvestigation[];
+  initialDiagnosticSessions: DiagnosticSession[];
+  initialVerificationRecords: VerificationRecord[];
+  initialEscalations: EscalationRecord[];
+  initialCustomerNotifications: CustomerNotification[];
+  initialZendeskSyncQueue: ZendeskSyncQueueItem[];
 }
 
 export function CentralCommandApp({
@@ -69,6 +83,12 @@ export function CentralCommandApp({
   initialPrinters,
   initialPackages,
   initialAiSettings,
+  initialInvestigations,
+  initialDiagnosticSessions,
+  initialVerificationRecords,
+  initialEscalations,
+  initialCustomerNotifications,
+  initialZendeskSyncQueue,
 }: CentralCommandAppProps) {
   const [activeSection, setActiveSection] = useState<NavSectionId>('dashboard');
   const [organizationId, setOrganizationId] = useState<string>(
@@ -90,6 +110,21 @@ export function CentralCommandApp({
   const [printers, setPrinters] = useState<PrinterProfile[]>(initialPrinters);
   const [packages, setPackages] = useState<PackageArtifact[]>(initialPackages);
   const [aiSettings, setAiSettings] = useState<AiRuntimeSettings>(initialAiSettings);
+  const [investigations, setInvestigations] =
+    useState<SupportInvestigation[]>(initialInvestigations);
+  const [diagnosticSessions, setDiagnosticSessions] =
+    useState<DiagnosticSession[]>(initialDiagnosticSessions);
+  const [verificationRecords, setVerificationRecords] =
+    useState<VerificationRecord[]>(initialVerificationRecords);
+  const [escalations, setEscalations] = useState<EscalationRecord[]>(initialEscalations);
+  const [customerNotifications, setCustomerNotifications] = useState<CustomerNotification[]>(
+    initialCustomerNotifications
+  );
+  const [zendeskSyncQueue, setZendeskSyncQueue] =
+    useState<ZendeskSyncQueueItem[]>(initialZendeskSyncQueue);
+  const [selectedInvestigationId, setSelectedInvestigationId] = useState<string | null>(
+    initialInvestigations[0]?.id ?? null
+  );
 
   const [inspectedDevice, setInspectedDevice] = useState<EnrolledDevice | null>(null);
   const [diagnoseDeviceId, setDiagnoseDeviceId] = useState<string | null>(null);
@@ -114,16 +149,25 @@ export function CentralCommandApp({
   const refreshOrganizationData = useCallback(async (orgId: string) => {
     setIsLoading(true);
     try {
-      const [devicesRes, tasksRes, auditRes, tokensRes, zendeskRes, printersRes, packagesRes] =
-        await Promise.all([
-          fetch(`/api/v1/devices?organizationId=${encodeURIComponent(orgId)}`),
-          fetch(`/api/v1/tasks?organizationId=${encodeURIComponent(orgId)}`),
-          fetch(`/api/v1/audit?organizationId=${encodeURIComponent(orgId)}`),
-          fetch(`/api/v1/enrollment-tokens?organizationId=${encodeURIComponent(orgId)}`),
-          fetch(`/api/v1/zendesk?organizationId=${encodeURIComponent(orgId)}`),
-          fetch(`/api/v1/printers?organizationId=${encodeURIComponent(orgId)}`),
-          fetch('/api/v1/packages'),
-        ]);
+      const [
+        devicesRes,
+        tasksRes,
+        auditRes,
+        tokensRes,
+        zendeskRes,
+        printersRes,
+        packagesRes,
+        supportRes,
+      ] = await Promise.all([
+        fetch(`/api/v1/devices?organizationId=${encodeURIComponent(orgId)}`),
+        fetch(`/api/v1/tasks?organizationId=${encodeURIComponent(orgId)}`),
+        fetch(`/api/v1/audit?organizationId=${encodeURIComponent(orgId)}`),
+        fetch(`/api/v1/enrollment-tokens?organizationId=${encodeURIComponent(orgId)}`),
+        fetch(`/api/v1/zendesk?organizationId=${encodeURIComponent(orgId)}`),
+        fetch(`/api/v1/printers?organizationId=${encodeURIComponent(orgId)}`),
+        fetch('/api/v1/packages'),
+        fetch(`/api/v1/support/investigations?organizationId=${encodeURIComponent(orgId)}`),
+      ]);
 
       if (devicesRes.ok) {
         const d = await devicesRes.json();
@@ -155,6 +199,15 @@ export function CentralCommandApp({
       if (packagesRes.ok) {
         const pk = await packagesRes.json();
         setPackages(pk.packages ?? []);
+      }
+      if (supportRes.ok) {
+        const sp = await supportRes.json();
+        setInvestigations(sp.investigations ?? []);
+        setDiagnosticSessions(sp.diagnosticSessions ?? []);
+        setVerificationRecords(sp.verificationRecords ?? []);
+        setEscalations(sp.escalations ?? []);
+        setCustomerNotifications(sp.customerNotifications ?? []);
+        setZendeskSyncQueue(sp.zendeskSyncQueue ?? []);
       }
     } finally {
       setIsLoading(false);
@@ -452,6 +505,74 @@ export function CentralCommandApp({
     await refreshOrganizationData(organizationId);
   };
 
+  const handleSubmitCustomerIntake = async (payload: {
+    facilityId: string | null;
+    customerId: string;
+    customerName: string;
+    customerEmail: string;
+    subject: string;
+    description: string;
+    reportedCategory: SupportIssueCategory;
+    selectedDeviceId: string | null;
+    hostnameHint: string | null;
+    simulateAiUnavailable: boolean;
+    simulateZendeskUnavailable: boolean;
+  }): Promise<string | null> => {
+    const res = await fetch('/api/v1/support/intake', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationId,
+        ...payload,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Support request intake failed.');
+      return null;
+    }
+    showNotice(
+      'success',
+      `Created ${data.investigation.zendeskTicketId} (${data.investigation.investigationStatus.replaceAll('_', ' ')}).`
+    );
+    await refreshOrganizationData(organizationId);
+    return data.investigation.id as string;
+  };
+
+  const handleAdvanceInvestigation = async (
+    investigationId: string,
+    action:
+      | 'approve_and_verify'
+      | 'simulate_remediation_fail'
+      | 'reject_and_escalate'
+      | 'retry_zendesk_sync',
+    note?: string
+  ) => {
+    const res = await fetch(
+      `/api/v1/support/investigations/${encodeURIComponent(investigationId)}/advance`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          actor: actorIdentity,
+          actorRole,
+          note,
+        }),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      showNotice('error', data.error || 'Unable to advance investigation.');
+      return;
+    }
+    showNotice(
+      'success',
+      `Investigation ${data.investigation.zendeskTicketId} updated (${data.investigation.investigationStatus.replaceAll('_', ' ')}).`
+    );
+    await refreshOrganizationData(organizationId);
+  };
+
   const pendingTasks = useMemo(
     () => tasks.filter((t) => t.status === 'pending_approval'),
     [tasks]
@@ -481,6 +602,13 @@ export function CentralCommandApp({
       pendingTasks.length + attentionDevices.length + escalatedTickets.length,
     incidents: escalatedTickets.length,
     offline: offlineCount,
+    support: investigations.filter((i) => i.investigationStatus !== 'resolved').length,
+    supportApprovals: investigations.filter(
+      (i) => i.investigationStatus === 'awaiting_approval'
+    ).length,
+    supportEscalations: investigations.filter(
+      (i) => i.investigationStatus === 'escalated'
+    ).length,
   };
 
   const activeOrgName =
@@ -522,6 +650,38 @@ export function CentralCommandApp({
             onNavigate={setActiveSection}
             onInspectDevice={setInspectedDevice}
             onTaskDecision={handleTaskDecision}
+          />
+        )}
+
+        {(activeSection === 'support-overview' ||
+          activeSection === 'support-queue' ||
+          activeSection === 'support-details' ||
+          activeSection === 'support-diagnostics' ||
+          activeSection === 'support-ai' ||
+          activeSection === 'support-approvals' ||
+          activeSection === 'support-monitor' ||
+          activeSection === 'support-escalations' ||
+          activeSection === 'support-history') && (
+          <IntelligentSupportView
+            mode={activeSection}
+            organization={organizations.find((o) => o.id === organizationId)}
+            facilities={facilities}
+            devices={devices}
+            tasks={tasks}
+            zendeskTickets={zendeskTickets}
+            investigations={investigations}
+            diagnosticSessions={diagnosticSessions}
+            verificationRecords={verificationRecords}
+            escalations={escalations}
+            customerNotifications={customerNotifications}
+            zendeskSyncQueue={zendeskSyncQueue}
+            actorRole={actorRole}
+            globalSearch={globalSearch}
+            selectedInvestigationId={selectedInvestigationId}
+            onSelectInvestigation={setSelectedInvestigationId}
+            onNavigate={setActiveSection}
+            onSubmitCustomerIntake={handleSubmitCustomerIntake}
+            onAdvanceInvestigation={handleAdvanceInvestigation}
           />
         )}
 

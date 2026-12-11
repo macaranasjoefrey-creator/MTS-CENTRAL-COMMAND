@@ -32,7 +32,12 @@ export function inferStatusTone(status: string): StatusTone {
     s === 'signed_trusted' ||
     s === 'verified' ||
     s === 'ready' ||
-    s === 'resolved'
+    s === 'resolved' ||
+    s === 'verified_success' ||
+    s === 'identified' ||
+    s === 'synced' ||
+    s === 'delivered' ||
+    s === 'sent_local_ledger'
   ) {
     return 'success';
   }
@@ -45,6 +50,12 @@ export function inferStatusTone(status: string): StatusTone {
     s === 'pending_review' ||
     s === 'pending' ||
     s === 'requires_human_approval' ||
+    s === 'human_review_required' ||
+    s === 'human_escalation_recommended' ||
+    s === 'partially_resolved' ||
+    s === 'queued_retry' ||
+    s === 'unavailable_deterministic_fallback' ||
+    s === 'unidentified_manual_triage' ||
     s === 'unsigned'
   ) {
     return 'warning';
@@ -57,11 +68,26 @@ export function inferStatusTone(status: string): StatusTone {
     s === 'escalated' ||
     s === 'expired' ||
     s === 'blocked_unknown_module' ||
+    s === 'verification_failed' ||
+    s === 'device_offline' ||
     s === 'deprecated'
   ) {
     return 'error';
   }
-  if (s === 'queued' || s === 'running' || s === 'analyzing' || s === 'in_progress' || s === 'open') {
+  if (
+    s === 'queued' ||
+    s === 'running' ||
+    s === 'analyzing' ||
+    s === 'in_progress' ||
+    s === 'open' ||
+    s === 'new_ticket' ||
+    s === 'classifying' ||
+    s === 'device_identifying' ||
+    s === 'diagnosing' ||
+    s === 'ai_analyzing' ||
+    s === 'remediating' ||
+    s === 'verifying'
+  ) {
     return 'info';
   }
   if (s === 'proposal_ready' || s === 'approved_for_queue' || s === 'maintenance') {

@@ -17,6 +17,60 @@ export type TaskStatus =
 
 export type ConnectionStatus = 'online' | 'offline' | 'degraded' | 'maintenance';
 
+export type SupportIssueCategory =
+  | 'Computer Problems'
+  | 'Printer Problems'
+  | 'Internet and Network Issues'
+  | 'Microsoft 365'
+  | 'Email Problems'
+  | 'Software Installation'
+  | 'Hardware Issues'
+  | 'Account and Access Problems'
+  | 'Configuration Requests'
+  | 'Other Technical Issues';
+
+export type InvestigationStatus =
+  | 'new_ticket'
+  | 'classifying'
+  | 'device_identifying'
+  | 'diagnosing'
+  | 'ai_analyzing'
+  | 'awaiting_approval'
+  | 'remediating'
+  | 'verifying'
+  | 'escalated'
+  | 'resolved';
+
+export type AiAnalysisStatus =
+  | 'not_started'
+  | 'analyzing'
+  | 'proposal_ready'
+  | 'unavailable_deterministic_fallback'
+  | 'human_escalation_recommended'
+  | 'completed';
+
+export type PolicyDecision =
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'AWAITING_APPROVAL'
+  | 'HUMAN_REVIEW_REQUIRED';
+
+export type VerificationOutcome =
+  | 'VERIFIED_SUCCESS'
+  | 'VERIFICATION_FAILED'
+  | 'PARTIALLY_RESOLVED'
+  | 'VERIFICATION_UNAVAILABLE';
+
+export type CustomerNotificationEvent =
+  | 'ticket_received'
+  | 'investigation_started'
+  | 'diagnostics_completed'
+  | 'additional_info_required'
+  | 'technician_assigned'
+  | 'remediation_initiated'
+  | 'issue_resolved'
+  | 'incident_escalated';
+
 export interface Organization {
   id: string;
   slug: string;
@@ -58,6 +112,8 @@ export interface EnrolledDevice {
   pendingUpdates: number;
   printersDetected: number;
   currentActivity?: string;
+  supportedCapabilities?: string[];
+  primaryUserEmail?: string;
 }
 
 export interface EnrollmentTokenRecord {
@@ -86,6 +142,7 @@ export interface AutomationModule {
     | 'configuration'
     | 'recovery'
     | 'm365'
+    | 'network'
     | 'system';
   description: string;
   riskLevel: RiskLevel;
@@ -104,6 +161,7 @@ export interface AutomationTask {
   id: string;
   organizationId: string;
   facilityId: string | null;
+  supportRequestId?: string | null;
   moduleId: string;
   moduleName: string;
   targetScope: TargetScope;
@@ -126,10 +184,22 @@ export interface AutomationTask {
 export interface AuditLogEntry {
   id: string;
   organizationId: string;
+  correlationId?: string;
   actor: string;
-  actorRole: OperatorRole | 'endpoint_agent' | 'policy_engine';
+  actorRole: OperatorRole | 'endpoint_agent' | 'policy_engine' | 'customer_portal' | 'zendesk_webhook';
   action: string;
-  targetType: 'device' | 'enrollment_token' | 'task' | 'diagnostic' | 'policy' | 'package' | 'printer' | 'ai_config';
+  targetType:
+    | 'device'
+    | 'enrollment_token'
+    | 'task'
+    | 'diagnostic'
+    | 'policy'
+    | 'package'
+    | 'printer'
+    | 'ai_config'
+    | 'support_request'
+    | 'zendesk_sync'
+    | 'escalation';
   targetId: string;
   outcome: 'allowed' | 'denied' | 'pending' | 'completed' | 'failed';
   detail: string;
@@ -163,6 +233,7 @@ export interface ZendeskTicketRecord {
   id: string;
   correlationKey: string;
   externalTicketId: string;
+  supportRequestId?: string | null;
   organizationId: string;
   facilityId: string | null;
   deviceId: string;
@@ -177,6 +248,8 @@ export interface ZendeskTicketRecord {
   attemptedRemediation: string;
   verificationResult: string;
   technicianNotes?: string;
+  customerComments?: { id: string; author: string; body: string; createdAt: string }[];
+  internalNotes?: { id: string; author: string; body: string; createdAt: string }[];
   syncMode: 'live-zendesk-api' | 'local-dev-ledger';
   updatedAt: string;
   createdAt: string;
@@ -222,6 +295,146 @@ export interface AiRuntimeSettings {
   lastSuccessfulInferenceAt: string | null;
 }
 
+export interface SupportClassification {
+  category: SupportIssueCategory;
+  technicalService: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  automationAvailable: boolean;
+  requiresHumanIntervention: boolean;
+  recommendedDiagnosticSuite: 'printer' | 'computer' | 'network' | 'software' | 'm365' | 'manual';
+  recommendedModuleId: string | null;
+  rationale: string;
+}
+
+export interface DiagnosticFinding {
+  id: string;
+  problemCode: string;
+  summary: string;
+  severity: 'info' | 'warning' | 'error';
+  evidence: string[];
+  errorCodes: string[];
+  relevantConfig: Record<string, string>;
+}
+
+export interface DiagnosticSession {
+  id: string;
+  supportRequestId: string;
+  correlationId: string;
+  deviceId: string;
+  issueCategory: SupportIssueCategory;
+  moduleSuite: 'printer' | 'computer' | 'network' | 'software' | 'm365' | 'manual';
+  status: 'completed' | 'unavailable' | 'failed';
+  findings: DiagnosticFinding[];
+  durationMs: number;
+  executedAt: string;
+}
+
+export interface VerificationCheck {
+  name: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface VerificationRecord {
+  id: string;
+  supportRequestId: string;
+  taskId: string;
+  deviceId: string;
+  outcome: VerificationOutcome;
+  checks: VerificationCheck[];
+  summary: string;
+  verifiedAt: string;
+}
+
+export interface EscalationRecord {
+  id: string;
+  supportRequestId: string;
+  zendeskTicketId: string;
+  reason: string;
+  assignedTechnician: string;
+  handoffSummary: string;
+  remainingIssues: string;
+  createdAt: string;
+}
+
+export interface CustomerNotification {
+  id: string;
+  supportRequestId: string;
+  idempotencyKey: string;
+  eventType: CustomerNotificationEvent;
+  recipientEmail: string;
+  message: string;
+  deliveryStatus: 'sent_local_ledger' | 'queued_retry' | 'delivered';
+  sentAt: string;
+}
+
+export interface ZendeskSyncQueueItem {
+  id: string;
+  idempotencyKey: string;
+  supportRequestId: string;
+  operation: 'create_ticket' | 'update_status' | 'add_internal_note' | 'add_public_comment';
+  status: 'synced' | 'queued_retry' | 'failed';
+  retryCount: number;
+  lastError: string | null;
+  summary: string;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface SupportTimelineEvent {
+  id: string;
+  stage:
+    | 'customer_portal'
+    | 'zendesk_intake'
+    | 'classification'
+    | 'device_identification'
+    | 'agent_diagnostics'
+    | 'opencode_analysis'
+    | 'policy_validation'
+    | 'remediation'
+    | 'verification'
+    | 'escalation'
+    | 'customer_notification';
+  title: string;
+  detail: string;
+  status: 'completed' | 'pending' | 'warning' | 'failed';
+  actor: string;
+  timestamp: string;
+}
+
+export interface SupportInvestigation {
+  id: string;
+  correlationId: string;
+  zendeskTicketId: string;
+  organizationId: string;
+  facilityId: string | null;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  subject: string;
+  description: string;
+  reportedCategory: SupportIssueCategory;
+  attachments: string[];
+  classification: SupportClassification;
+  selectedDeviceId: string | null;
+  identifiedDeviceId: string | null;
+  deviceIdentificationStatus: 'identified' | 'unidentified_manual_triage' | 'device_offline';
+  investigationStatus: InvestigationStatus;
+  aiAnalysisStatus: AiAnalysisStatus;
+  policyDecision: PolicyDecision | null;
+  policyReason: string | null;
+  aiProposal: DiagnosticProposal | null;
+  linkedTaskId: string | null;
+  assignedTechnician: string | null;
+  diagnosticSessionIds: string[];
+  verificationId: string | null;
+  escalationId: string | null;
+  timeline: SupportTimelineEvent[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MtsStoreState {
   organizations: Organization[];
   facilities: Facility[];
@@ -235,4 +448,11 @@ export interface MtsStoreState {
   printers: PrinterProfile[];
   packages: PackageArtifact[];
   aiSettings: AiRuntimeSettings;
+  investigations: SupportInvestigation[];
+  diagnosticSessions: DiagnosticSession[];
+  verificationRecords: VerificationRecord[];
+  escalations: EscalationRecord[];
+  customerNotifications: CustomerNotification[];
+  zendeskSyncQueue: ZendeskSyncQueueItem[];
+  processedWebhookIds: string[];
 }

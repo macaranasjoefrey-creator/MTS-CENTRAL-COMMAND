@@ -77,8 +77,8 @@
       "osVersion": "Windows 11 Enterprise 24H2",
       "agentVersion": "1.0.0-sprint1",
       "connectionStatus": "online",
-      "lastHeartbeatAt": "2026-12-11T18:24:06.002Z",
-      "enrolledAt": "2026-12-08T18:26:06.002Z",
+      "lastHeartbeatAt": "2026-12-11T19:47:30.539Z",
+      "enrolledAt": "2026-12-08T19:49:30.539Z",
       "ipAddress": "10.24.12.41",
       "cpuModel": "Intel Core Ultra 7 165U",
       "memoryGb": 32,
@@ -96,8 +96,8 @@
       "osVersion": "Windows 11 Enterprise 24H2",
       "agentVersion": "1.0.0-sprint1",
       "connectionStatus": "degraded",
-      "lastHeartbeatAt": "2026-12-11T18:20:06.002Z",
-      "enrolledAt": "2026-12-09T18:26:06.002Z",
+      "lastHeartbeatAt": "2026-12-11T19:43:30.539Z",
+      "enrolledAt": "2026-12-09T19:49:30.539Z",
       "ipAddress": "10.24.12.42",
       "cpuModel": "Intel Core Ultra 7 165U",
       "memoryGb": 16,
@@ -115,8 +115,8 @@
       "osVersion": "Windows 11 Pro 24H2",
       "agentVersion": "1.0.0-sprint1",
       "connectionStatus": "online",
-      "lastHeartbeatAt": "2026-12-11T18:25:06.002Z",
-      "enrolledAt": "2026-12-08T05:26:06.002Z",
+      "lastHeartbeatAt": "2026-12-11T19:48:30.539Z",
+      "enrolledAt": "2026-12-08T06:49:30.539Z",
       "ipAddress": "10.28.4.19",
       "cpuModel": "AMD Ryzen 7 PRO 8840U",
       "memoryGb": 32,
@@ -134,8 +134,8 @@
       "osVersion": "Windows 11 Pro 23H2",
       "agentVersion": "0.9.8-rc2",
       "connectionStatus": "offline",
-      "lastHeartbeatAt": "2026-12-11T16:01:06.002Z",
-      "enrolledAt": "2026-12-07T11:06:06.002Z",
+      "lastHeartbeatAt": "2026-12-11T17:24:30.539Z",
+      "enrolledAt": "2026-12-07T12:29:30.539Z",
       "ipAddress": "10.28.4.52",
       "cpuModel": "Intel Core i5-13400",
       "memoryGb": 16,
@@ -153,8 +153,8 @@
       "osVersion": "Windows 11 IoT Enterprise LTSC",
       "agentVersion": "1.0.0-sprint1",
       "connectionStatus": "online",
-      "lastHeartbeatAt": "2026-12-11T18:23:06.002Z",
-      "enrolledAt": "2026-12-10T18:26:06.002Z",
+      "lastHeartbeatAt": "2026-12-11T19:46:30.539Z",
+      "enrolledAt": "2026-12-10T19:49:30.539Z",
       "ipAddress": "172.18.8.14",
       "cpuModel": "Intel Core i5-13500T",
       "memoryGb": 16,
@@ -172,10 +172,10 @@
       "tokenHash": "63210f853a18f175bb4093bf7e59082a3184942739afcf2ea5913b449d5b4b44",
       "tokenPrefix": "MTS-SEED-NOR",
       "issuedBy": "j.macaranas@mts.local",
-      "expiresAt": "2026-12-11T21:26:06.002Z",
+      "expiresAt": "2026-12-11T22:49:30.539Z",
       "consumedAt": null,
       "consumedByDeviceId": null,
-      "createdAt": "2026-12-11T18:11:06.002Z"
+      "createdAt": "2026-12-11T19:34:30.539Z"
     }
   ],
   "modules": [
@@ -200,7 +200,7 @@
       "hasRecoveryProcedure": true,
       "isApproved": true,
       "timeoutSeconds": 45,
-      "lastExecutedAt": "2026-12-11T17:45:06.002Z"
+      "lastExecutedAt": "2026-12-11T19:08:30.539Z"
     },
     {
       "id": "mod.diagnostics.spooler",
@@ -222,7 +222,7 @@
       "hasRecoveryProcedure": true,
       "isApproved": true,
       "timeoutSeconds": 30,
-      "lastExecutedAt": "2026-12-11T18:08:06.002Z"
+      "lastExecutedAt": "2026-12-11T19:31:30.539Z"
     },
     {
       "id": "mod.remediate.spooler-reset",
@@ -245,7 +245,7 @@
       "hasRecoveryProcedure": true,
       "isApproved": true,
       "timeoutSeconds": 60,
-      "lastExecutedAt": "2026-12-11T16:51:06.002Z"
+      "lastExecutedAt": "2026-12-11T18:14:30.539Z"
     },
     {
       "id": "mod.printers.provision-driver",
@@ -268,7 +268,7 @@
       "hasRecoveryProcedure": true,
       "isApproved": true,
       "timeoutSeconds": 180,
-      "lastExecutedAt": "2026-12-11T14:56:06.002Z"
+      "lastExecutedAt": "2026-12-11T16:19:30.539Z"
     },
     {
       "id": "mod.software.m365-onedrive",
@@ -314,6 +314,50 @@
       "isApproved": true,
       "timeoutSeconds": 240,
       "lastExecutedAt": null
+    },
+    {
+      "id": "mod.diagnostics.computer",
+      "version": "1.0.0",
+      "name": "Computer Health & Event Log Diagnostics",
+      "category": "diagnostics",
+      "description": "Inspects Windows OS build, CPU/RAM pressure, critical System Event logs, and disk free capacity.",
+      "riskLevel": 1,
+      "requiredPrivilege": "LocalService",
+      "supportedPlatforms": [
+        "Windows 11",
+        "Windows 10"
+      ],
+      "preconditions": [
+        "MTS.Agent.Service running"
+      ],
+      "validationProcedure": "Return sanitized diagnostic findings with zero personal file exposure.",
+      "recoveryProcedure": "Read-only inspection; no state mutation.",
+      "hasRecoveryProcedure": true,
+      "isApproved": true,
+      "timeoutSeconds": 45,
+      "lastExecutedAt": "2026-12-11T19:14:30.539Z"
+    },
+    {
+      "id": "mod.diagnostics.network",
+      "version": "1.0.0",
+      "name": "Network Adapter, DNS & Gateway Diagnostics",
+      "category": "network",
+      "description": "Checks NIC link state, DHCP lease, DNS resolution, and gateway/firewall reachability.",
+      "riskLevel": 1,
+      "requiredPrivilege": "LocalService",
+      "supportedPlatforms": [
+        "Windows 11",
+        "Windows 10"
+      ],
+      "preconditions": [
+        "MTS.Agent.Service running"
+      ],
+      "validationProcedure": "Confirm structured network diagnostic telemetry returned.",
+      "recoveryProcedure": "Read-only inspection; no state mutation.",
+      "hasRecoveryProcedure": true,
+      "isApproved": true,
+      "timeoutSeconds": 45,
+      "lastExecutedAt": null
     }
   ],
   "tasks": [
@@ -340,8 +384,8 @@
       },
       "resultSummary": "Collected 142 Win32 inventory items; 312 GB free disk; TPM 2.0 attested.",
       "durationSeconds": 14,
-      "createdAt": "2026-12-11T17:44:06.002Z",
-      "updatedAt": "2026-12-11T17:45:06.002Z"
+      "createdAt": "2026-12-11T19:07:30.539Z",
+      "updatedAt": "2026-12-11T19:08:30.539Z"
     },
     {
       "id": "tsk-1002",
@@ -368,8 +412,8 @@
       },
       "resultSummary": null,
       "durationSeconds": null,
-      "createdAt": "2026-12-11T18:15:06.002Z",
-      "updatedAt": "2026-12-11T18:15:06.002Z"
+      "createdAt": "2026-12-11T19:38:30.539Z",
+      "updatedAt": "2026-12-11T19:38:30.539Z"
     },
     {
       "id": "tsk-1003",
@@ -392,8 +436,8 @@
       "parameters": {},
       "resultSummary": null,
       "durationSeconds": null,
-      "createdAt": "2026-12-11T18:22:06.002Z",
-      "updatedAt": "2026-12-11T18:22:06.002Z"
+      "createdAt": "2026-12-11T19:45:30.539Z",
+      "updatedAt": "2026-12-11T19:45:30.539Z"
     }
   ],
   "auditLogs": [
@@ -407,7 +451,7 @@
       "targetId": "tok-seed-01",
       "outcome": "allowed",
       "detail": "Issued single-use enrollment token for Seattle Outpatient Clinic (TTL 180m).",
-      "createdAt": "2026-12-11T18:11:06.002Z"
+      "createdAt": "2026-12-11T19:34:30.539Z"
     },
     {
       "id": "aud-9002",
@@ -419,7 +463,7 @@
       "targetId": "tsk-1002",
       "outcome": "pending",
       "detail": "Queued bulk Risk Level 3 printer provisioning for Nursing Station Workstations pending admin approval.",
-      "createdAt": "2026-12-11T18:15:06.002Z"
+      "createdAt": "2026-12-11T19:38:30.539Z"
     }
   ],
   "zendeskTickets": [
@@ -427,6 +471,7 @@
       "id": "zd-seed-01",
       "correlationKey": "org-northstar:dev-sea-wks-01:tsk-1001",
       "externalTicketId": "ZD-41082",
+      "supportRequestId": "inv-1001",
       "organizationId": "org-northstar",
       "facilityId": "fac-sea-clinic",
       "deviceId": "dev-sea-wks-01",
@@ -442,13 +487,14 @@
       "verificationResult": "Collected 142 Win32 inventory items; 312 GB free disk; TPM 2.0 attested.",
       "technicianNotes": "Automated baseline inventory confirmed compliant.",
       "syncMode": "local-dev-ledger",
-      "createdAt": "2026-12-11T17:44:06.002Z",
-      "updatedAt": "2026-12-11T17:45:06.002Z"
+      "createdAt": "2026-12-11T19:07:30.539Z",
+      "updatedAt": "2026-12-11T19:08:30.539Z"
     },
     {
       "id": "zd-seed-02",
       "correlationKey": "org-northstar:dev-sea-wks-01:tsk-1002",
       "externalTicketId": "ZD-41095",
+      "supportRequestId": "inv-1002",
       "organizationId": "org-northstar",
       "facilityId": "fac-sea-clinic",
       "deviceId": "dev-sea-wks-01",
@@ -464,8 +510,8 @@
       "verificationResult": "Awaiting administrator approval before endpoint execution.",
       "technicianNotes": "Review signed driver checksum prior to bulk deployment.",
       "syncMode": "local-dev-ledger",
-      "createdAt": "2026-12-11T18:15:06.002Z",
-      "updatedAt": "2026-12-11T18:15:06.002Z"
+      "createdAt": "2026-12-11T19:38:30.539Z",
+      "updatedAt": "2026-12-11T19:38:30.539Z"
     }
   ],
   "printers": [
@@ -482,7 +528,7 @@
       "supportedOs": "Windows 11 x64 / 10 x64",
       "deploymentStatus": "attention_required",
       "deployedEndpoints": 1,
-      "lastDeployedAt": "2026-12-11T14:56:06.002Z"
+      "lastDeployedAt": "2026-12-11T16:19:30.539Z"
     },
     {
       "id": "prt-sea-zeb01",
@@ -497,7 +543,7 @@
       "supportedOs": "Windows 11 x64",
       "deploymentStatus": "deployed",
       "deployedEndpoints": 2,
-      "lastDeployedAt": "2026-12-10T18:26:06.002Z"
+      "lastDeployedAt": "2026-12-10T19:49:30.539Z"
     },
     {
       "id": "prt-tac-ricoh04",
@@ -512,7 +558,7 @@
       "supportedOs": "Windows 11 / Server 2022",
       "deploymentStatus": "ready",
       "deployedEndpoints": 1,
-      "lastDeployedAt": "2026-12-08T20:26:06.002Z"
+      "lastDeployedAt": "2026-12-08T21:49:30.539Z"
     },
     {
       "id": "prt-pdx-zeb09",
@@ -527,7 +573,7 @@
       "supportedOs": "Windows 11 IoT LTSC",
       "deploymentStatus": "deployed",
       "deployedEndpoints": 4,
-      "lastDeployedAt": "2026-12-11T03:26:06.002Z"
+      "lastDeployedAt": "2026-12-11T04:49:30.539Z"
     }
   ],
   "packages": [
@@ -543,7 +589,7 @@
       "approvalStatus": "approved",
       "compatibility": "Windows 11 23H2/24H2 x64",
       "sizeMb": 48.6,
-      "updatedAt": "2026-12-11T06:26:06.002Z"
+      "updatedAt": "2026-12-11T07:49:30.539Z"
     },
     {
       "id": "pkg-zebra-zd621",
@@ -557,7 +603,7 @@
       "approvalStatus": "approved",
       "compatibility": "Windows 11 x64 / IoT LTSC",
       "sizeMb": 34.2,
-      "updatedAt": "2026-12-10T12:26:06.002Z"
+      "updatedAt": "2026-12-10T13:49:30.539Z"
     },
     {
       "id": "pkg-m365-apps",
@@ -571,7 +617,7 @@
       "approvalStatus": "approved",
       "compatibility": "Windows 11 Enterprise / Pro",
       "sizeMb": 2840,
-      "updatedAt": "2026-12-10T02:26:06.002Z"
+      "updatedAt": "2026-12-10T03:49:30.539Z"
     },
     {
       "id": "pkg-connectwise-rmm-rc",
@@ -585,7 +631,7 @@
       "approvalStatus": "pending_review",
       "compatibility": "Windows 11 x64",
       "sizeMb": 18.4,
-      "updatedAt": "2026-12-11T17:31:06.002Z"
+      "updatedAt": "2026-12-11T18:54:30.539Z"
     }
   ],
   "aiSettings": {
@@ -595,5 +641,274 @@
     "timeoutSeconds": 30,
     "requireHumanApprovalLevel3": true,
     "lastSuccessfulInferenceAt": null
-  }
+  },
+  "investigations": [
+    {
+      "id": "inv-1001",
+      "correlationId": "corr-seed-1001",
+      "zendeskTicketId": "ZD-41082",
+      "organizationId": "org-northstar",
+      "facilityId": "fac-sea-clinic",
+      "customerId": "cust-m.reyes",
+      "customerName": "Maya Reyes (Charge Nurse)",
+      "customerEmail": "m.reyes@northstarhealth.org",
+      "subject": "Intake workstation slowness and missing software baseline check",
+      "description": "Workstation SEA-NURSE-01 felt sluggish after morning shift change; requested automated health check.",
+      "reportedCategory": "Computer Problems",
+      "attachments": [],
+      "classification": {
+        "category": "Computer Problems",
+        "technicalService": "Windows Endpoint Health & Inventory",
+        "severity": "low",
+        "priority": "normal",
+        "automationAvailable": true,
+        "requiresHumanIntervention": false,
+        "recommendedDiagnosticSuite": "computer",
+        "recommendedModuleId": "mod.inventory.collect",
+        "rationale": "Workstation performance/health inquiry matched deterministic computer diagnostic rules."
+      },
+      "selectedDeviceId": "dev-sea-wks-01",
+      "identifiedDeviceId": "dev-sea-wks-01",
+      "deviceIdentificationStatus": "identified",
+      "investigationStatus": "resolved",
+      "aiAnalysisStatus": "completed",
+      "policyDecision": "APPROVED",
+      "policyReason": "Authorized under Risk Level 1 policy for device scope.",
+      "aiProposal": null,
+      "linkedTaskId": "tsk-1001",
+      "assignedTechnician": "MTS Automation Engine",
+      "diagnosticSessionIds": [
+        "diag-seed-01"
+      ],
+      "verificationId": "ver-seed-01",
+      "escalationId": null,
+      "timeline": [
+        {
+          "id": "evt-1",
+          "stage": "customer_portal",
+          "title": "Support Request Submitted",
+          "detail": "Customer reported workstation sluggishness via MTS Customer Portal.",
+          "status": "completed",
+          "actor": "m.reyes@northstarhealth.org",
+          "timestamp": "2026-12-11T19:05:30.539Z"
+        },
+        {
+          "id": "evt-2",
+          "stage": "zendesk_intake",
+          "title": "Zendesk Ticket Associated (ZD-41082)",
+          "detail": "Idempotent ticket link created in local dev ledger.",
+          "status": "completed",
+          "actor": "zendesk-sync",
+          "timestamp": "2026-12-11T19:06:30.539Z"
+        },
+        {
+          "id": "evt-3",
+          "stage": "agent_diagnostics",
+          "title": "Computer Diagnostics Completed",
+          "detail": "Collected 142 Win32 inventory items; 312 GB free disk; TPM 2.0 attested.",
+          "status": "completed",
+          "actor": "SEA-NURSE-01",
+          "timestamp": "2026-12-11T19:07:30.539Z"
+        },
+        {
+          "id": "evt-4",
+          "stage": "verification",
+          "title": "Verification Engine: VERIFIED SUCCESS",
+          "detail": "All post-execution baseline checks passed; Zendesk ZD-41082 marked solved.",
+          "status": "completed",
+          "actor": "verification-engine",
+          "timestamp": "2026-12-11T19:08:30.539Z"
+        }
+      ],
+      "createdAt": "2026-12-11T19:05:30.539Z",
+      "updatedAt": "2026-12-11T19:08:30.539Z"
+    },
+    {
+      "id": "inv-1002",
+      "correlationId": "corr-seed-1002",
+      "zendeskTicketId": "ZD-41095",
+      "organizationId": "org-northstar",
+      "facilityId": "fac-sea-clinic",
+      "customerId": "cust-a.patel",
+      "customerName": "Dr. Arun Patel",
+      "customerEmail": "a.patel@northstarhealth.org",
+      "subject": "Office printer at Nursing Station 2 is not printing prescriptions",
+      "description": "My office printer SEA-CLN-RX-HP02 is not printing; jobs stay stuck in the queue on SEA-NURSE-02.",
+      "reportedCategory": "Printer Problems",
+      "attachments": [
+        "spooler-error-screenshot.png"
+      ],
+      "classification": {
+        "category": "Printer Problems",
+        "technicalService": "Printer Management & Spooler Provisioning",
+        "severity": "high",
+        "priority": "high",
+        "automationAvailable": true,
+        "requiresHumanIntervention": true,
+        "recommendedDiagnosticSuite": "printer",
+        "recommendedModuleId": "mod.printers.provision-driver",
+        "rationale": "Printer queue failure matched deterministic Printer Management rules; Risk Level 3 driver push gated."
+      },
+      "selectedDeviceId": "dev-sea-wks-02",
+      "identifiedDeviceId": "dev-sea-wks-02",
+      "deviceIdentificationStatus": "identified",
+      "investigationStatus": "awaiting_approval",
+      "aiAnalysisStatus": "proposal_ready",
+      "policyDecision": "AWAITING_APPROVAL",
+      "policyReason": "Bulk Risk Level 3 operation across multiple endpoints requires administrator approval.",
+      "aiProposal": null,
+      "linkedTaskId": "tsk-1002",
+      "assignedTechnician": "j.macaranas@mts.local",
+      "diagnosticSessionIds": [
+        "diag-seed-02"
+      ],
+      "verificationId": null,
+      "escalationId": null,
+      "timeline": [
+        {
+          "id": "evt-201",
+          "stage": "customer_portal",
+          "title": "Support Request Submitted",
+          "detail": "Dr. Arun Patel reported printing failure on Nursing Station terminal.",
+          "status": "completed",
+          "actor": "a.patel@northstarhealth.org",
+          "timestamp": "2026-12-11T19:36:30.539Z"
+        },
+        {
+          "id": "evt-202",
+          "stage": "agent_diagnostics",
+          "title": "Printer Diagnostics Completed",
+          "detail": "EventID 372 detected on IP_10.24.12.90; 14 stalled SPL jobs in Spooler.",
+          "status": "warning",
+          "actor": "SEA-NURSE-02",
+          "timestamp": "2026-12-11T19:37:30.539Z"
+        },
+        {
+          "id": "evt-203",
+          "stage": "policy_validation",
+          "title": "Policy Validation: AWAITING APPROVAL",
+          "detail": "Risk Level 3 driver provisioning queued for administrator authorization.",
+          "status": "pending",
+          "actor": "mts-policy-engine",
+          "timestamp": "2026-12-11T19:38:30.539Z"
+        }
+      ],
+      "createdAt": "2026-12-11T19:36:30.539Z",
+      "updatedAt": "2026-12-11T19:38:30.539Z"
+    }
+  ],
+  "diagnosticSessions": [
+    {
+      "id": "diag-seed-01",
+      "supportRequestId": "inv-1001",
+      "correlationId": "corr-seed-1001",
+      "deviceId": "dev-sea-wks-01",
+      "issueCategory": "Computer Problems",
+      "moduleSuite": "computer",
+      "status": "completed",
+      "findings": [
+        {
+          "id": "fnd-01",
+          "problemCode": "COMPUTER_BASELINE_OK",
+          "summary": "CPU, Memory (32 GB), and Free Disk (312 GB) within healthy operating thresholds.",
+          "severity": "info",
+          "evidence": [
+            "TPM 2.0 attested",
+            "0 pending critical Windows updates"
+          ],
+          "errorCodes": [],
+          "relevantConfig": {
+            "os": "Windows 11 Enterprise 24H2",
+            "diskFreeGb": "312"
+          }
+        }
+      ],
+      "durationMs": 420,
+      "executedAt": "2026-12-11T19:07:30.539Z"
+    },
+    {
+      "id": "diag-seed-02",
+      "supportRequestId": "inv-1002",
+      "correlationId": "corr-seed-1002",
+      "deviceId": "dev-sea-wks-02",
+      "issueCategory": "Printer Problems",
+      "moduleSuite": "printer",
+      "status": "completed",
+      "findings": [
+        {
+          "id": "fnd-02",
+          "problemCode": "SPOOLER_STALLED_QUEUE",
+          "summary": "Windows Print Spooler queue stalled with 14 pending documents targeting 10.24.12.90.",
+          "severity": "error",
+          "evidence": [
+            "EventID 372 (PrintService)",
+            "QueueDepth: 14",
+            "Stalled SPL bytes: 204800"
+          ],
+          "errorCodes": [
+            "EVENT_372",
+            "SPOOLER_QUEUE_STALLED"
+          ],
+          "relevantConfig": {
+            "printer": "SEA-CLN-RX-HP02",
+            "port": "10.24.12.90",
+            "driver": "HP Universal Printing PCL 6"
+          }
+        }
+      ],
+      "durationMs": 680,
+      "executedAt": "2026-12-11T19:37:30.539Z"
+    }
+  ],
+  "verificationRecords": [
+    {
+      "id": "ver-seed-01",
+      "supportRequestId": "inv-1001",
+      "taskId": "tsk-1001",
+      "deviceId": "dev-sea-wks-01",
+      "outcome": "VERIFIED_SUCCESS",
+      "checks": [
+        {
+          "name": "WMI Telemetry Integrity",
+          "passed": true,
+          "detail": "142 Win32 inventory records verified"
+        },
+        {
+          "name": "Disk Capacity Threshold",
+          "passed": true,
+          "detail": "312 GB free exceeds 20 GB minimum"
+        }
+      ],
+      "summary": "VERIFIED SUCCESS — Endpoint baseline verified healthy; Zendesk ZD-41082 resolved.",
+      "verifiedAt": "2026-12-11T19:08:30.539Z"
+    }
+  ],
+  "escalations": [],
+  "customerNotifications": [
+    {
+      "id": "notif-seed-01",
+      "supportRequestId": "inv-1001",
+      "idempotencyKey": "inv-1001:issue_resolved",
+      "eventType": "issue_resolved",
+      "recipientEmail": "m.reyes@northstarhealth.org",
+      "message": "Your support request (ZD-41082) for SEA-NURSE-01 has been verified and resolved.",
+      "deliveryStatus": "sent_local_ledger",
+      "sentAt": "2026-12-11T19:08:30.539Z"
+    }
+  ],
+  "zendeskSyncQueue": [
+    {
+      "id": "zsync-seed-01",
+      "idempotencyKey": "inv-1001:update_status:solved",
+      "supportRequestId": "inv-1001",
+      "operation": "update_status",
+      "status": "synced",
+      "retryCount": 0,
+      "lastError": null,
+      "summary": "Synced ZD-41082 status -> solved after verification.",
+      "createdAt": "2026-12-11T19:08:30.539Z",
+      "updatedAt": "2026-12-11T19:08:30.539Z"
+    }
+  ],
+  "processedWebhookIds": []
 }

@@ -2,13 +2,16 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
   AlertCircle,
+  AlertTriangle,
   Bell,
   Bot,
   Boxes,
   Building2,
+  CheckCircle2,
   CheckSquare,
   Cpu,
   FileCheck2,
+  FileSearch,
   FolderGit2,
   HardDrive,
   History,
@@ -16,6 +19,7 @@ import {
   Layers,
   LayoutDashboard,
   Link2,
+  ListChecks,
   MapPin,
   Monitor,
   Package,
@@ -24,6 +28,8 @@ import {
   Settings,
   ShieldCheck,
   Sliders,
+  Sparkles,
+  Stethoscope,
   Ticket,
   Users,
   Wrench,
@@ -31,6 +37,15 @@ import {
 
 export type NavSectionId =
   | 'dashboard'
+  | 'support-overview'
+  | 'support-queue'
+  | 'support-details'
+  | 'support-diagnostics'
+  | 'support-ai'
+  | 'support-approvals'
+  | 'support-monitor'
+  | 'support-escalations'
+  | 'support-history'
   | 'mts-agent'
   | 'automation'
   | 'diagnostics'
@@ -61,7 +76,14 @@ export interface NavItemConfig {
   id: NavSectionId;
   label: string;
   icon: LucideIcon;
-  badgeKey?: 'approvals' | 'notifications' | 'incidents' | 'offline';
+  badgeKey?:
+    | 'approvals'
+    | 'notifications'
+    | 'incidents'
+    | 'offline'
+    | 'support'
+    | 'supportApprovals'
+    | 'supportEscalations';
 }
 
 export interface NavGroupConfig {
@@ -82,6 +104,31 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       { id: 'tasks', label: 'Tasks', icon: Layers },
       { id: 'approvals', label: 'Approvals', icon: CheckSquare, badgeKey: 'approvals' },
       { id: 'notifications', label: 'Notifications', icon: Bell, badgeKey: 'notifications' },
+    ],
+  },
+  {
+    id: 'intelligent-support',
+    title: 'INTELLIGENT SUPPORT',
+    items: [
+      { id: 'support-overview', label: 'Support Overview', icon: Sparkles },
+      { id: 'support-queue', label: 'Investigation Queue', icon: ListChecks, badgeKey: 'support' },
+      { id: 'support-details', label: 'Investigation Details', icon: FileSearch },
+      { id: 'support-diagnostics', label: 'Diagnostic Results', icon: Stethoscope },
+      { id: 'support-ai', label: 'AI Analysis', icon: Bot },
+      {
+        id: 'support-approvals',
+        label: 'Remediation Approvals',
+        icon: ShieldCheck,
+        badgeKey: 'supportApprovals',
+      },
+      { id: 'support-monitor', label: 'Automation Monitor', icon: Activity },
+      {
+        id: 'support-escalations',
+        label: 'Escalated Incidents',
+        icon: AlertTriangle,
+        badgeKey: 'supportEscalations',
+      },
+      { id: 'support-history', label: 'Resolution History', icon: CheckCircle2 },
     ],
   },
   {
@@ -131,6 +178,15 @@ export const NAV_GROUPS: NavGroupConfig[] = [
 
 export const NAV_TITLES: Record<NavSectionId, { title: string; group: string }> = {
   dashboard: { title: 'Operational Overview', group: 'Workspace' },
+  'support-overview': { title: 'Support Overview', group: 'Intelligent Support' },
+  'support-queue': { title: 'Investigation Queue', group: 'Intelligent Support' },
+  'support-details': { title: 'Investigation Details', group: 'Intelligent Support' },
+  'support-diagnostics': { title: 'Diagnostic Results', group: 'Intelligent Support' },
+  'support-ai': { title: 'AI Analysis (OpenCode)', group: 'Intelligent Support' },
+  'support-approvals': { title: 'Remediation Approvals', group: 'Intelligent Support' },
+  'support-monitor': { title: 'Automation Monitor', group: 'Intelligent Support' },
+  'support-escalations': { title: 'Escalated Incidents', group: 'Intelligent Support' },
+  'support-history': { title: 'Resolution History', group: 'Intelligent Support' },
   'mts-agent': { title: 'MTS Agent & Enrollment', group: 'Workspace' },
   automation: { title: 'Centralized Task Dispatch', group: 'Workspace' },
   diagnostics: { title: 'Diagnostics & Remediation', group: 'Workspace' },

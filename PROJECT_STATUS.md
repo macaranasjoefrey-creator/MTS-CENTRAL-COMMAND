@@ -20,5 +20,7 @@
 | 2. MTS AI Adapter & OpenCode | `lib/mts/ai/*`, `opencode.json` | `[TESTED]` | Multi-provider routing (`OpenCode` -> `Ollama` -> `Gemini`), schema validation, secret redaction |
 | 3. MTS Policy Engine | `lib/mts/policy-engine.ts`, `src/MTS.CentralCommand.API/Services/MtsPolicyEngine.cs` | `[TESTED]` | Enforces Org/Facility scope, approved modules, Risk Levels 1–4, human approvals |
 | 4. MTS Execution & Windows Native | `src/MTS.Agent.Service/`, `src/MTS.Agent.Automation/` | `[IMPLEMENTED]` | Bounded PowerShell/WMI module executor & DPAPI store; requires Windows `.NET 10 SDK` runner to compile |
-| 5. Verification Engine | `lib/mts/verification.ts`, `src/MTS.Agent.Diagnostics/` | `[TESTED]` | Evaluates post-execution validation checks and triggers recovery / Central Command status update |
-| 6. Zendesk Integration | `lib/mts/integrations/zendesk.ts`, `src/MTS.Integrations.Zendesk/` | `[TESTED]` | Idempotent incident correlation (`incidentId:deviceId`); uses live Zendesk API v2 when env secrets are configured, local dev ledger otherwise |
+| 5. Verification Engine | `lib/mts/verification.ts`, `src/MTS.Agent.Diagnostics/` | `[TESTED]` | Independently returns `VERIFIED_SUCCESS`, `VERIFICATION_FAILED`, `PARTIALLY_RESOLVED`, or `VERIFICATION_UNAVAILABLE` |
+| 6. Zendesk Integration | `lib/mts/integrations/zendesk.ts`, `app/api/v1/zendesk/webhook/route.ts` | `[TESTED]` | Idempotent ticket correlation, HMAC webhook receiver, private/public note split, and retry queue (`local-dev-ledger` when creds unset) |
+| 7. Intelligent Support Automation | `lib/mts/support/*`, `components/mts/views/IntelligentSupportView.tsx`, `infrastructure/database/migrations/0002_intelligent_support.sql` | `[TESTED]` | End-to-end 10-category intake, device ownership validation, diagnostics, OpenCode AI proposal, Policy Engine gate, 9 Central Command views, and 20/20 passing automated tests |
+

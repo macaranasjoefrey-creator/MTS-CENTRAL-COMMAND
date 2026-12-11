@@ -10,6 +10,9 @@ export interface SidebarCounts {
   notifications: number;
   incidents: number;
   offline: number;
+  support: number;
+  supportApprovals: number;
+  supportEscalations: number;
 }
 
 interface SidebarProps {

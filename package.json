@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test tests/mts-foundation.test.ts tests/opencode-integration.test.ts",
+    "test": "node --test tests/mts-foundation.test.ts tests/opencode-integration.test.ts tests/intelligent-support-workflow.test.ts",
     "clean": "next clean"
   },
   "dependencies": {
